@@ -1,3 +1,3 @@
-• Detector de bordes nuevo (método de Dropbox/Scanner Pro): busca líneas rectas, prueba todas las combinaciones y verifica que los 4 lados caigan sobre bordes reales
-• Ignora textura del fondo (madera, tela), funciona con esquinas tapadas, poco contraste y mesas con objetos
-• Esquinas ajustadas con precisión de ~2 píxeles
+• Nuevo flujo como CamScanner: primero se toma la foto (resolución completa) y luego se procesa para hallar los bordes, con pantalla para ajustarlos
+• Cámara en vivo sin formas falsas: solo muestra el borde cuando 3 detecciones seguidas coinciden; si no hay documento no dibuja nada
+• Bordes ajustados a alta resolución sobre la foto

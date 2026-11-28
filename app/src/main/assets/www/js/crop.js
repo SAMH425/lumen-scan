@@ -7,7 +7,7 @@ async function openCrop(p,isNew){
   cv.width=cropImg.width*cropScale*devicePixelRatio;cv.height=cropImg.height*cropScale*devicePixelRatio;
   cv.style.width=cropImg.width*cropScale+'px';cv.style.height=cropImg.height*cropScale+'px';
   cv.getContext('2d').drawImage(cropImg,0,0,cv.width,cv.height);
-  cq=(p.quad||detectQuad(cropImg,900)||insetQuad()).map(q=>({...q}));drawCrop();
+  cq=(p.quad||detectQuadHQ(cropImg)||insetQuad()).map(q=>({...q}));drawCrop();
 }
 const insetQuad=()=>{const w=cropImg.width,h=cropImg.height,i=.08;return[{x:w*i,y:h*i},{x:w*(1-i),y:h*i},{x:w*(1-i),y:h*(1-i)},{x:w*i,y:h*(1-i)}]};
 const fullQuad=()=>{const w=cropImg.width,h=cropImg.height;return[{x:0,y:0},{x:w,y:0},{x:w,y:h},{x:0,y:h}]};
@@ -39,7 +39,7 @@ function drawCrop(){
     lc.strokeStyle='#7CF0C8';lc.lineWidth=1.5;lc.beginPath();lc.moveTo(55,40);lc.lineTo(55,70);lc.moveTo(40,55);lc.lineTo(70,55);lc.stroke()}
 })();
 $('cropAll').onclick=()=>{cq=fullQuad();drawCrop()};
-$('cropAuto').onclick=()=>{const d=detectQuad(cropImg);if(d){cq=d;drawCrop()}else toast('No se detectaron bordes')};
+$('cropAuto').onclick=()=>{const d=detectQuadHQ(cropImg);if(d){cq=d;drawCrop()}else toast('No se detectaron bordes')};
 $('cropBack').onclick=()=>{if(cropIsNew)openCam();else openPage(pvIdx)};
 $('cropOk').onclick=async()=>{
   busy(true,'Mejorando imagen…');await sleep(30);

@@ -43,7 +43,7 @@ function detectQuad(src,maxW=400){
     if(!best||bs<0.10)return null;
     const ref=refineQuad(best,G,W,H);const rs=ref?scoreQuad(ref,G,W,H,FA):0;
     const fin=ref&&rs>=bs*0.97?ref:best;
-    return fin.map(p=>({x:Math.max(0,Math.min(W,p.x))/sc,y:Math.max(0,Math.min(H,p.y))/sc}));
+    const res=fin.map(p=>({x:Math.max(0,Math.min(W,p.x))/sc,y:Math.max(0,Math.min(H,p.y))/sc}));res.score=Math.max(bs,rs);return res;
   }catch(e){console.error('detect',e);return null}
   finally{M.forEach(m=>{try{m.delete()}catch(_){}})}
 }
@@ -90,7 +90,7 @@ function maxQuad(p){let best=null,ba=0;const n=p.length;
 function sideSupport(a,b,G,W,H){const len=Math.hypot(b.x-a.x,b.y-a.y);if(len<8)return 0;
   const nx=-(b.y-a.y)/len,ny=(b.x-a.x)/len;
   const onBorder=[[a.x,b.x,0],[a.x,b.x,W-1]].some(([p,q,v])=>Math.abs(p-v)<3&&Math.abs(q-v)<3)||[[a.y,b.y,0],[a.y,b.y,H-1]].some(([p,q,v])=>Math.abs(p-v)<3&&Math.abs(q-v)<3);
-  if(onBorder)return .55;
+  if(onBorder)return -1; // marcado: lado pegado al borde de la imagen
   const N=36;let hit=0,cnt=0;
   for(let i=0;i<N;i++){const t=.06+.88*i/(N-1);const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
     if(x<1||y<1||x>W-2||y>H-2)continue;cnt++;let m=0;
@@ -103,7 +103,9 @@ function scoreQuad(q,G,W,H,FA){
   if(q.some(p=>p.x<-W*.08||p.y<-H*.08||p.x>W*1.08||p.y>H*1.08))return 0;
   // convexo
   let sg=0;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],c=q[(i+2)%4];const cr=(b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x);if(sg===0)sg=Math.sign(cr);else if(Math.sign(cr)!==sg)return 0}
-  const sp=[0,1,2,3].map(i=>sideSupport(q[i],q[(i+1)%4],G,W,H));const mn=Math.min(...sp),mean=sp.reduce((a,b)=>a+b)/4;
+  let sp=[0,1,2,3].map(i=>sideSupport(q[i],q[(i+1)%4],G,W,H));
+  if(sp.filter(v=>v<0).length>=2)return 0; // un documento nunca tiene 2+ lados pegados al borde de la foto
+  sp=sp.map(v=>v<0?.5:v);const mn=Math.min(...sp),mean=sp.reduce((a,b)=>a+b)/4;
   const sup=.55*mn+.45*mean;
   return sup*sup*Math.pow(Math.min(1,area/FA),.35)*angleScore(q)}
 // ajusta cada lado a la línea de borde más fuerte cerca de él
@@ -119,3 +121,15 @@ function refineQuad(q,G,W,H){const ls=[];
     ls.push({px:mx,py:my,dx:Math.cos(th),dy:Math.sin(th)})}
   const out=[0,1,2,3].map(i=>inter(ls[(i+3)%4],ls[i]));if(out.some(p=>!p))return null;
   if(out.some((p,i)=>Math.hypot(p.x-q[i].x,p.y-q[i].y)>Math.max(W,H)*.08))return null;return out}
+
+// Para la FOTO ya tomada: detecta a 512 px y luego ajusta cada lado a alta resolución (≈1400 px)
+function detectQuadHQ(src){
+  const q=detectQuad(src,512);if(!q)return null;
+  const sc=Math.min(1,1400/Math.max(src.width,src.height));if(sc*Math.max(src.width,src.height)<=600)return q;
+  const c=document.createElement('canvas');c.width=Math.round(src.width*sc);c.height=Math.round(src.height*sc);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+  const W=c.width,H=c.height;let rgba,g,gb,hsv,sb,rgb;
+  try{rgba=CV.imread(c);rgb=new CV.Mat();CV.cvtColor(rgba,rgb,CV.COLOR_RGBA2RGB);g=new CV.Mat();CV.cvtColor(rgb,g,CV.COLOR_RGB2GRAY);gb=new CV.Mat();CV.medianBlur(g,gb,9);
+    hsv=new CV.Mat();CV.cvtColor(rgb,hsv,CV.COLOR_RGB2HSV);const v=new CV.MatVector();CV.split(hsv,v);const s=v.get(1);sb=new CV.Mat();CV.medianBlur(s,sb,9);s.delete();v.delete();
+    const G=gradMag(gb,sb,W,H);const qs=q.map(p=>({x:p.x*sc,y:p.y*sc}));
+    const r=refineQuad(qs,G,W,H);const out=(r||qs).map(p=>({x:Math.max(0,Math.min(W,p.x))/sc,y:Math.max(0,Math.min(H,p.y))/sc}));out.score=q.score;return out}
+  catch(e){console.error(e);return q}finally{[rgba,rgb,g,gb,hsv,sb].forEach(m=>{try{m&&m.delete()}catch(_){}})}}

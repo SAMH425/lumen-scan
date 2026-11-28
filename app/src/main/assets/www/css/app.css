@@ -158,3 +158,10 @@ textarea#txArea{width:100%;min-height:calc(100vh - 210px);background:var(--card)
 .sigs{display:flex;gap:10px;overflow-x:auto;margin-bottom:12px}
 .sigs img{height:64px;background:#fff;border-radius:10px;padding:6px;border:2px solid var(--line)}
 .pg img{-webkit-user-drag:none;user-select:none;pointer-events:none}.pg{touch-action:pan-y;-webkit-touch-callout:none}
+/* zona segura del iPhone (notch / Dynamic Island / barra de estado) */
+header{padding-top:calc(16px + env(safe-area-inset-top))}
+.camtop{padding-top:calc(16px + env(safe-area-inset-top))}
+.hint{top:calc(78px + env(safe-area-inset-top))}
+.cambar{padding-bottom:calc(36px + env(safe-area-inset-bottom))}
+.bar,.tools{padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+.sheet>div{padding-bottom:calc(30px + env(safe-area-inset-bottom))}

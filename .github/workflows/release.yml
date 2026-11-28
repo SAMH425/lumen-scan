@@ -1,4 +1,4 @@
-name: Publicar APK
+name: Publicar APK e IPA
 on:
   push:
     branches: [main]
@@ -6,7 +6,25 @@ on:
 permissions:
   contents: write
 jobs:
-  build:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.v.outputs.code }}
+      name: ${{ steps.v.outputs.name }}
+      exists: ${{ steps.e.outputs.exists }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          echo "code=$(grep -oP 'versionCode \K[0-9]+' app/build.gradle)" >> $GITHUB_OUTPUT
+          echo "name=$(grep -oP "versionName '\K[^']+" app/build.gradle)" >> $GITHUB_OUTPUT
+      - id: e
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          if gh release view v${{ steps.v.outputs.code }} -R ${{ github.repository }} --json assets -q '.assets[].name' 2>/dev/null | grep -q '.ipa'; then echo "exists=1"; else echo "exists=0"; fi >> $GITHUB_OUTPUT
+  android:
+    needs: check
+    if: needs.check.outputs.exists == '0'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,21 +32,35 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.14.3' }
-      - name: Versión
-        id: v
+      - run: gradle assembleRelease --no-daemon && cp app/build/outputs/apk/release/app-release.apk LumenScan.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: LumenScan.apk }
+  ios:
+    needs: check
+    if: needs.check.outputs.exists == '0'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Compilar IPA (sin firmar)
+        working-directory: ios
         run: |
-          echo "code=$(grep -oP 'versionCode \K[0-9]+' app/build.gradle)" >> $GITHUB_OUTPUT
-          echo "name=$(grep -oP "versionName '\K[^']+" app/build.gradle)" >> $GITHUB_OUTPUT
-      - name: ¿Ya publicada?
-        id: e
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release view v${{ steps.v.outputs.code }} >/dev/null 2>&1 && echo "exists=1" >> $GITHUB_OUTPUT || echo "exists=0" >> $GITHUB_OUTPUT
-      - name: Compilar
-        if: steps.e.outputs.exists == '0'
-        run: gradle assembleRelease --no-daemon && cp app/build/outputs/apk/release/app-release.apk LumenScan.apk
-      - name: Publicar
-        if: steps.e.outputs.exists == '0'
-        env: { GH_TOKEN: '${{ github.token }}' }
+          sed -i '' "s/MARKETING_VERSION: .*/MARKETING_VERSION: \"${{ needs.check.outputs.name }}\"/; s/CURRENT_PROJECT_VERSION: .*/CURRENT_PROJECT_VERSION: \"${{ needs.check.outputs.code }}\"/" project.yml
+          xcodegen generate
+          xcodebuild -project LumenScan.xcodeproj -scheme LumenScan -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -20
+          mkdir Payload && cp -R build/Build/Products/Release-iphoneos/LumenScan.app Payload/
+          zip -qry ../LumenScan.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: ipa, path: LumenScan.ipa }
+  publish:
+    needs: [check, android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+      - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          NOTES="$(cat CHANGELOG.md 2>/dev/null || echo 'Mejoras y correcciones.')"
-          gh release create v${{ steps.v.outputs.code }} LumenScan.apk -t "Lumen Scan ${{ steps.v.outputs.name }}" -n "$NOTES"
+          T=v${{ needs.check.outputs.code }}
+          if gh release view $T >/dev/null 2>&1; then gh release upload $T LumenScan.apk LumenScan.ipa --clobber
+          else gh release create $T LumenScan.apk LumenScan.ipa -t "Lumen Scan ${{ needs.check.outputs.name }}" -n "$(cat CHANGELOG.md 2>/dev/null || echo 'Mejoras y correcciones.')"; fi

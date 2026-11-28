@@ -1,0 +1,25 @@
+name: LumenScan
+options:
+  bundleIdPrefix: com.samh
+  deploymentTarget: { iOS: "15.0" }
+targets:
+  LumenScan:
+    type: application
+    platform: iOS
+    sources:
+      - path: LumenScan
+      - path: ../app/src/main/assets/www
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.samh.lumenscan
+        MARKETING_VERSION: "1.1"
+        CURRENT_PROJECT_VERSION: "2"
+        INFOPLIST_FILE: LumenScan/Info.plist
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

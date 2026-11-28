@@ -1,3 +1,3 @@
-• Filtro Mágico nuevo estilo escáner profesional: quita sombras, fondo blanco limpio, texto oscuro y colores vivos
-• Nuevos filtros: Alto contraste y Foto; B/N y Documento mejorados
-• iPhone: los botones de arriba ya no quedan debajo de la barra de estado
+• Detector de bordes nuevo (método de Dropbox/Scanner Pro): busca líneas rectas, prueba todas las combinaciones y verifica que los 4 lados caigan sobre bordes reales
+• Ignora textura del fondo (madera, tela), funciona con esquinas tapadas, poco contraste y mesas con objetos
+• Esquinas ajustadas con precisión de ~2 píxeles

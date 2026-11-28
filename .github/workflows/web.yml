@@ -1,0 +1,25 @@
+name: Publicar versión web (iPhone)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar web
+        run: |
+          rm -rf site && cp -r app/src/main/assets/www site && cd site
+          ASSETS=$(find . -type f ! -name sw.js ! -name '*.map' | sed 's#^\./##' | sort | python3 -c "import sys,json;print(json.dumps(['./']+[l.strip() for l in sys.stdin]))")
+          python3 - "$ASSETS" "${GITHUB_SHA::8}" <<'P'
+          import sys;s=open('sw.js').read().replace('__ASSETS__',sys.argv[1]).replace('__VERSION__',sys.argv[2]);open('sw.js','w').write(s)
+          P
+          touch .nojekyll
+      - name: Publicar en rama gh-pages
+        run: |
+          cd site && git init -q && git checkout -q -b gh-pages && git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "web ${GITHUB_SHA::8}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages

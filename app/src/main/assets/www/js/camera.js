@@ -72,10 +72,15 @@ $('camClose').onclick=()=>{closeCam();doc&&doc.pages.length?openDoc(doc):(show(l
 $('camGallery').onclick=()=>{$('fileIn').click()};
 $('fileIn').onchange=async e=>{
   const files=[...e.target.files];e.target.value='';if(!files.length)return;closeCam();
-  busy(true,'Importando…');
-  for(const f of files){const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
-    const c=canvasOf(await loadImg(url),3000);const src=jpg(c,.92);
-    if(files.length===1){busy(false);await openCrop({src,quad:detectQuad(c)},true);return}
-    const p={src,quad:detectQuad(c),rot:0,filter:lastFilter};await renderPage(p);doc.pages.push(p)}
+  if(!doc)doc=newDoc();busy(true,'Importando…');
+  try{
+    const imgs=files.filter(f=>!isPdfFile(f)),pdfs=files.filter(isPdfFile);
+    for(const f of pdfs){await importPdf(f,doc);if(doc.name.startsWith('Escaneo ')&&f.name)doc.name=f.name.replace(/\.pdf$/i,'')}
+    for(const f of imgs){const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
+      const c=canvasOf(await loadImg(url),3000);const src=jpg(c,.92);
+      if(files.length===1){busy(false);await openCrop({src,quad:detectQuad(c)},true);return}
+      const p={src,quad:detectQuad(c),rot:0,filter:lastFilter};await renderPage(p);doc.pages.push(p)}
+  }catch(err){console.error(err);toast('No se pudo importar el archivo')}
+  if(!doc.pages.length){busy(false);show(lastTab);return}
   await putDoc(doc);busy(false);openDoc(doc);
 };

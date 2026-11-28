@@ -6,6 +6,7 @@ let sheetCtx=null;
 function sheet(html,ctx){sheetCtx=ctx;$('sheetBody').innerHTML=html;$('sheet').classList.add('on')}
 function closeSheet(){$('sheet').classList.remove('on')}
 const ACT={};const act=(name,fn)=>ACT[name]=fn;
+ICONS.lock='<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';ICONS.merge='<path d="M6 3v6a6 6 0 0 0 6 6h0a6 6 0 0 1 6 6M18 3v6a6 6 0 0 1-6 6"/>';ICONS.split='<path d="M12 3v18M5 8l-3 4 3 4M19 8l3 4-3 4"/>';ICONS.pen='<path d="M4 20h4L19 9l-4-4L4 16z"/>';
 ICONS.star='<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>';
 ICONS.folder='<path d="M3 6h6l2 2h10v11H3z"/>';ICONS.tag='<path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.5"/>';
 ICONS.text='<path d="M4 7V4h16v3M9 20h6M12 4v16"/>';ICONS.ai='<path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>';

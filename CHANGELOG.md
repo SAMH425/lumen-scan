@@ -1,6 +1,6 @@
-• Nueva navegación: Inicio, Archivos, Escanear, IA y Ajustes
-• Lector de texto (OCR) en español e inglés, sin internet: copiar, ordenar y exportar a TXT
-• Document AI local: tipo de documento, resumen, fechas, montos, nombres, contactos y preguntas al documento
-• Carpetas, etiquetas, favoritos y búsqueda dentro del texto
-• Modo Carnet: frente y reverso en una sola hoja a tamaño real
-• Modo Apuntes y ajustes de captura, filtro por defecto y calidad de PDF
+• Editor de páginas: lápiz, resaltador, texto y firmas (se guardan para reutilizarlas)
+• Mover, agrandar y borrar lo que agregues; deshacer
+• Importar PDF de otras apps (con su texto si lo tiene)
+• Unir documentos, dividir y extraer páginas
+• Reordenar páginas arrastrando (mantén presionada una miniatura)
+• PDF con contraseña y PDF liviano (comprimido)

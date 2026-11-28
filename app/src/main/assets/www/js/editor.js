@@ -11,11 +11,11 @@ $('tAdd').onclick=()=>sheet(`<h3>Agregar página</h3>${row('cam','Cámara','addC
 $('edRename').onclick=()=>renameDoc(doc);
 $('tText').onclick=()=>openText(doc);
 $('tPdf').onclick=()=>exportPdf(false);
-$('tShare').onclick=()=>sheet(`<h3>Compartir</h3>${row('pdf','Como PDF','shPdf')}${row('img','Como imagen JPG','shJpg')}${row('text','Como texto (TXT)','shTxt')}`);
+$('tShare').onclick=()=>sheet(`<h3>Compartir</h3>${row('pdf','Como PDF','shPdf')}${row('dl','PDF liviano (comprimido)','ltSh')}${row('lock','PDF con contraseña','pwSh')}${row('img','Como imagen JPG','shJpg')}${row('text','Como texto (TXT)','shTxt')}`);
 $('tMore').onclick=()=>docMenu(doc,true);
 act('addCam',()=>openCam());act('addGal',()=>$('fileIn').click());
 act('af_',async(d,f)=>{lastFilter=f;busy(true,'Aplicando filtro…');await sleep(30);
-  for(const p of doc.pages){p.filter=f;const w=await loadImg(p.warped);const o=applyFilter(canvasOf(w),f);p.out=jpg(o,.86);p.thumb=jpg(canvasOf(o,360),.7)}
+  for(const p of doc.pages){p.filter=f;const w=await loadImg(p.warped);await setOut(p,applyFilter(canvasOf(w),f))}
   await putDoc(doc);busy(false);renderPages()});
 act('shPdf',()=>exportPdf(true));act('shJpg',()=>shareJpgs());act('shTxt',d=>exportTxt(d,true));
 act('ren',d=>renameDoc(d));act('del',d=>confirmDel(d));
@@ -25,7 +25,7 @@ act('allF',()=>sheet(`<h3>Aplicar filtro a todas</h3>${FILTERS.map(f=>row('spark
 act('txtD',d=>openText(d));act('aiD',d=>openAi(d));
 act('dup',async d=>{const c=JSON.parse(JSON.stringify(d));c.id='d'+Date.now();c.name+=' (copia)';await putDoc(c);refreshHome();toast('Duplicado')});
 function docMenu(d,inEditor){sheet(`<h3>${esc(d.name)}</h3>
-  ${inEditor?row('spark','Filtro a todas las páginas','allF'):row('pdf','Guardar PDF','pdfD')}
+  ${inEditor?row('spark','Filtro a todas las páginas','allF')+row('merge','Unir con otro documento','mgS')+row('split','Dividir documento','spS')+row('lock','Guardar PDF con contraseña','pwS')+row('dl','Guardar PDF liviano','ltS'):row('pdf','Guardar PDF','pdfD')}
   ${row('star',d.fav?'Quitar de favoritos':'Añadir a favoritos','favT')}${row('folder','Mover a carpeta','mvS')}${row('tag','Etiquetas','tgS')}
   ${inEditor?'':row('text','Texto (OCR)','txtD')}${row('ai','Analizar con IA','aiD')}
   ${row('dl','Guardar páginas como JPG','jpgD')}${row('edit','Renombrar','ren')}${row('copy','Duplicar','dup')}${row('del','Borrar documento','del','danger')}`,d)}

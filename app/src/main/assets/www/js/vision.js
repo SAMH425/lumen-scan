@@ -97,5 +97,10 @@ async function renderPage(p){
   const img=await loadImg(p.src);const c=canvasOf(img);
   let w=p.quad?warp(c,p.quad):c;w=rotate(w,p.rot||0);
   p.warped=jpg(w,.9);const f=applyFilter(w,p.filter||'magic');
-  p.out=jpg(f,.86);const t=canvasOf(f,360);p.thumb=jpg(t,.7);return p;
+  await setOut(p,f);return p;
 }
+
+// salida final de una página = imagen filtrada + anotaciones (texto, dibujo, firmas)
+async function setOut(p,filtered){let c=filtered;
+  if(p.annots&&p.annots.length){c=document.createElement('canvas');c.width=filtered.width;c.height=filtered.height;const x=c.getContext('2d');x.drawImage(filtered,0,0);await drawAnnots(x,c.width,c.height,p.annots)}
+  p.out=jpg(c,.86);p.thumb=jpg(canvasOf(c,360),.7)}
